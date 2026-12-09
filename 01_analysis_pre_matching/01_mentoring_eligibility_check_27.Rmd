@@ -46,7 +46,6 @@ packages <- c("here", "tidyverse", "kableExtra", "writexl")
 # Load or install the packages
 load_or_install(packages)
 
-
 ```
 
 
@@ -60,55 +59,17 @@ styler_pdf <- function(dat) {
 
 source(here("..", "functions", "read_qualtrics.R"))
 source(here("..", "functions", "meta_rename.R"))
-source(here("..", "functions", "eoi_preprocessing.R"))
 source(here("..", "functions", "missing_data.R"))
 
 ```
 
 
 
-```{r load data}
+```{r load data, include = FALSE}
 
-# R script to perform pre-processing of EOI data before eligibility checks  
-# Author: Ankit Beniwal (ankit.beniwal@flinders.edu.au)
-# Created: 26-11-2026
-# Last modified: 04-12-2026
+source(here::here("01_analysis_pre_matching", "00_eoi_preprocessing_27.R"))
 
-
-
-# Load and process EoIs for mentor and mentee data
-df_tor <- eoi_preprocess(here::here("00_data", "raw_data", "eoi_mentor.csv"),
-                         here::here("00_data", "raw_data", "metadata_eoi_mentor.csv"))
-
-df_tee <- eoi_preprocess(here::here("00_data", "raw_data", "eoi_mentee.csv"),
-                         here::here("00_data", "raw_data", "metadata_eoi_mentee.csv"))
-
-# Check for duplicates and hard-code any other information
-
-# Standardize "60%" and "0.8FTE" specifically in parttime_FTE column
-# Fix college for mentee_50 (incorrect college in data)
-# df_tee <- df_tee %>%
-#   mutate(parttime_FTE = if_else(parttime_FTE == "60%", "0.6", parttime_FTE), 
-#          parttime_FTE = if_else(parttime_FTE == "0.8FTE", "0.8", parttime_FTE),
-#          college = if_else(id == "mentee_50", "Education, Psychology and Social Work", college))
-
-# Combine the mentor and mentee tibbles into one
-full_df <- full_join(df_tor, df_tee)
-
-df_by_college <- full_df %>% 
-  select(college, role, name, email)
-
-# Writing to an xlsx file for quick analysis
-write_xlsx(
-  df_by_college,
-  # here::here("00_data", "processed_data", "applicants_by_college_with_email_25.xlsx"),
-  here::here("01_analysis_pre_matching", "test.xlsx"))
-
-# Writing to new csv files for further analysis
-# write.csv(df_tor, here::here("01_analysis_pre_matching", "eoi_mentor_preprocessed.csv"), row.names = FALSE)
-# write.csv(df_tee, here::here("01_analysis_pre_matching", "eoi_mentee_preprocessed.csv"), row.names = FALSE)
-# write.csv(full_df, here::here("01_analysis_pre_matching", "eoi_combined_preprocessed.csv"), row.names = FALSE)
-
+# [BREADCRUMB: CONSIDER WHETHER I NEED THE FULL DF HERE & WHETHER I NEED THE METADATA]
 
 ```
 
@@ -129,7 +90,7 @@ df_tee <- read_csv(here::here("00_data", "processed_data", "eoi_mentee_preproces
 
 ```
 
-```{r code factors, include=FALSE}
+```{r code factors, include=FALSE, eval = FALSE}
 
 df_tor$college <- as.factor(df_tor$college)
 df_tee$college <- as.factor(df_tee$college)
@@ -140,56 +101,16 @@ df_tee$id <- as.factor(df_tee$id)
 ```
 
 
-```{r check for duplicates, include = FALSE}
-
-#### REPORT DATA RE DUPLICATES ####
-
-# [note: this is determined in the 00_.R file. We just need info for the report.]
-
-# get our starting numbers
-
-original_n_tee <- nrow(df_tee)
-original_n_tor <- nrow(df_tor)
-
-# we then need to create values for 'dup_tee' & 'dup_tor' that we can use in the
-# report, if there are any duplicates. Don't need if there are no duplicates.
-
-dup_tor <- df_tor %>% 
-  filter(duplicate == "yes") %>% 
-  nrow()
-
-# remove duplicate from working df
-
-df_tor <- df_tor %>% 
-  filter(duplicate == "no")
-
-
-# MENTEES 
-
-# create object indicating how many mentees submitted duplicate EOIs(needed for report)
-
-dup_tee <- df_tee %>% 
-  filter(duplicate == "yes") %>% 
-  nrow()
-
-# remove duplicate from working df
-
-df_tee <- df_tee %>% 
-  filter(duplicate == "no")
-
-```
-
-
 ```{r withdrawals and errors, include = FALSE, eval = TRUE}
 
 # Withdrawals and errors
 
 ## MENTEES
 
-# 1 withdrawals this year [1 after matching]
+# 1 withdrawals this year [1 before matching]
 
 withdraw_n_tee_pre <- df_tee %>%
-    filter(id %in% c("mentee_40")) %>%
+    filter(id %in% c("mentee_35")) %>%
     nrow()
 # 
 # withdraw_n_tee_post <- df_tee %>%
@@ -199,7 +120,7 @@ withdraw_n_tee_pre <- df_tee %>%
 # remove the mentees from the df
 
 df_tee <- df_tee %>%
-  filter(!id %in% "mentee_40")
+  filter(!id %in% "mentee_35")
 
 
 ## MENTORS
@@ -234,18 +155,18 @@ df_tee <- df_tee %>%
 other_level <- df_tor %>%
   filter(level %in% "Other (please specify)") 
 
-df_tor <- df_tor %>% 
-  mutate (level_recode = recode (as.character(id),
-                                "mentor_28" = "Level D", 
-                            .default = as.character(level))) %>% 
-  mutate(level_recode = as.factor(level_recode)) %>% 
-  relocate (level_recode, .after = level)
+# df_tor <- df_tor %>% 
+#   mutate (level_recode = recode (as.character(id),
+#                                 "mentor_28" = "Level D", 
+#                             .default = as.character(level))) %>% 
+#   mutate(level_recode = as.factor(level_recode)) %>% 
+#   relocate (level_recode, .after = level)
 
 df_tor <- df_tor %>%
   mutate(level_eligibility = as.character("Eligible")) %>% 
   mutate(level_eligibility = as.factor(level_eligibility))
 
-# not needed in 2026
+# not needed in 2027
 
 # after looking thru the data, three cases need to be recoded because two were 
   # promoted as of Jan 2023 and one is a level B [removed from data earlier]. 
@@ -270,8 +191,8 @@ level_no_n_tor <- df_tor %>%
 # if no levels need to be recoded, add the recode variable anyway to ensure that 
   # the mentor and mentee dataframes match
 
-# df_tor <- df_tor %>%
-#   mutate(level_recode = level)
+ df_tor <- df_tor %>%
+   mutate(level_recode = level)
 
 ## PART-TIME EMPLOYMENT ##
 

@@ -106,11 +106,21 @@ which(duplicated(df_tee$first_name))
 #### CREATE COMBINED TIBBLES & WRITE NEW FILES ####
 
 # when done preprocessing, write the data to new files
+
+# create combined file
+full_df <- full_join (df_tee, df_tor)
+
 # row.names gets rid of the first column from the dataframe.
 
 write.csv(df_tor, here::here("00_data", "processed_data", "eoi_mentor_preprocessed.csv"), row.names = FALSE)
 
 write.csv(df_tee, here::here("00_data", "processed_data", "eoi_mentee_preprocessed.csv"), row.names = FALSE)
+
+write.csv(full_df, here::here("00_data", "processed_data", "eoi_combined_preprocessed.csv"), row.names = FALSE)
+
+# these files contain the ineligible folks and duplicates and incomplete applications
+
+
 
 
 #### SAVE SIMPLE DATA FOR MENTORING INTEGRITY CHECK & COLLEGES ####
@@ -141,7 +151,8 @@ df_college_summary <- df %>%
   count(college, role) |> 
   pivot_wider(names_from = role, 
               values_from = n,
-              values_fill = 0)
+              values_fill = 0) |> 
+  janitor::adorn_totals("row")
 
 # we also need the names of mentors, so when we send out the final 
 # evaluation, we can remind those who hadn't completed an eoi to do so.
@@ -151,17 +162,11 @@ write_xlsx(
   df_college_summary,
   here::here("00_data", "processed_data", "college_summary.xlsx"))
 
+#### REMOVE DFs THAT AREN'T NEEDED FOR FURTHER ANALYSIS
+  # these dfs are loaded in my 01_ Rscript
 
-#### WRITE FILES FOR FURTHER ANALYSIS ####
-
-
-# Writing to new csv files for further analysis
-write.csv(df_tor, here::here("00_data", "processed_data", "eoi_mentor_preprocessed.csv"), lazy = FALSE)
-
-write.csv(df_tee, here::here("00_data", "processed_data", "eoi_mentee_preprocessed.csv"), lazy = FALSE)
-
-write.csv(full_df, here::here("00_data", "processed_data", "eoi_combined_preprocessed.csv"), row.names = FALSE)
-
-# these files contain the ineligible folks and duplicates and incomplete applications
-
+rm(
+  df_college_summary,
+  df_with_college,
+  df)
 
