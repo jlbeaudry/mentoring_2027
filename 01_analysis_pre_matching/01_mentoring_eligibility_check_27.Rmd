@@ -240,25 +240,26 @@ employ_no_n_tor <- df_tor %>%
 # Manually review their end date....these are mentors with fixed-term contracts
 
 df_tor_end <- df_tor %>% 
-   filter(str_detect(employment_length, "Fixed-term"))
+   filter(str_detect(employment_length, "Fixed-term")) |> 
+  select (name, college, employment_length, contract_end_month, contract_end_year)
 
 # I did this manually after screening by contract end date & level
-# if necessary, contact those who did not provide contract end date details [not necessary in 2026?]
+# if necessary, contact those who did not provide contract end date details [not necessary in 2027]
 
 
 # add a contract eligibility variable to df & add notes about contract issues
 
-df_tor <- df_tor %>%
-  mutate(contract_end_notes = case_when(id %in% "mentor_13" ~ "Converted to continuing", #email confirmation
-                                        id %in% "mentor_39" ~ "Extended for two years", #email confirmation
-                                        id %in% "mentor_35" ~ "Not eligible", # via email
-         TRUE ~ as.character(""))) %>% 
-      relocate(contract_end_notes, .after = contract_end_year)
+# df_tor <- df_tor %>%
+#   mutate(contract_end_notes = case_when(id %in% "mentor_13" ~ "Converted to continuing", #email confirmation
+#                                         id %in% "mentor_39" ~ "Extended for two years", #email confirmation
+#                                         id %in% "mentor_35" ~ "Not eligible", # via email
+#          TRUE ~ as.character(""))) %>% 
+#       relocate(contract_end_notes, .after = contract_end_year)
 
 df_tor <- df_tor %>%
-  mutate(contract_eligibility = case_when(str_detect(contract_end_notes, "Not eligible") ~ "Not eligible", 
-         TRUE ~ as.character("Eligible"))) %>% 
-  mutate(contract_eligibility = as.factor(contract_eligibility))
+ # mutate(contract_eligibility = case_when(str_detect(contract_end_notes, "Not eligible") ~ "Not eligible", 
+   #      TRUE ~ as.character("Eligible"))) %>% 
+  mutate(contract_eligibility = as.factor("Eligible"))
 
 
 contract_no_n_tor <- df_tor %>% 
