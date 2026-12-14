@@ -41,7 +41,7 @@ load_or_install <- function(packages) {
 }
 
 # Required packages 
-packages <- c("here", "tidyverse", "kableExtra", "writexl")
+packages <- c("here", "tidyverse", "kableExtra", "writexl", "readxl")
 
 # Load or install the packages
 load_or_install(packages)
@@ -74,7 +74,7 @@ source(here::here("01_analysis_pre_matching", "00_eoi_preprocessing_27.R"))
 ```
 
 
-```{r load data, include=FALSE, eval = FALSE}
+```{r load data old, include=FALSE, eval = FALSE}
 
 # mentor data
 
@@ -107,7 +107,7 @@ df_tee$id <- as.factor(df_tee$id)
 
 ## MENTEES
 
-# 1 withdrawals this year [1 before matching]
+# 1 withdrawals this year [1 before matching, because contract was not renewed]
 
 withdraw_n_tee_pre <- df_tee %>%
     filter(id %in% c("mentee_35")) %>%
@@ -125,7 +125,7 @@ df_tee <- df_tee %>%
 
 ## MENTORS
 
-# 1 withdrawal this year [we did not force withdrawal of the mentor whose mentee withdrew post matching]
+# 0 for 2027?
 
 # withdraw_n_tor_pre <- df_tor %>%
 #     filter(id %in% c("mentor_16")) %>%
@@ -229,6 +229,7 @@ df_tor <- df_tor %>%
   mutate(employment_eligibility = as.character("Eligible")) %>%
   mutate(employment_eligibility = as.factor(employment_eligibility))
 
+
 # create object for report of how many are not eligible due to employment type
 
 employ_no_n_tor <- df_tor %>% 
@@ -287,7 +288,7 @@ rm(other_level, df_tor_end)
 
 ```{r code eligibility criteria mentees, include = FALSE}
 
-# Need to explain who we've lost along the way (see internal_notes.txt)
+# Need to explain who we've lost along the way (see internal_notes.md)
 
 ## PREVIOUS PARTICIPATION IN PROGRAM ##
 
@@ -317,10 +318,10 @@ df_compare <- inner_join(df_prior, df_tee_name, by = "Mentee")
 # one mentee was previously selected for the program so is ineligible to 
   # participate this year
 
-df_tee <- df_tee %>%
-  mutate(previous_mentee_eligibility = case_when(id %in% "mentee_7" ~ "Eligible", # participated in 2020, which was disrupted by COVID
-                                           TRUE ~ as.character("Eligible"))) %>% 
-  mutate(previous_mentee_eligibility = as.factor(previous_mentee_eligibility))
+# df_tee <- df_tee %>%
+#   mutate(previous_mentee_eligibility = case_when(id %in% "mentee_7" ~ "Eligible", # participated in 2020, which was disrupted by COVID
+#                                            TRUE ~ as.character("Eligible"))) %>% 
+#   mutate(previous_mentee_eligibility = as.factor(previous_mentee_eligibility))
 
 previous_no_n_tee <- df_tee %>% 
     filter(previous_mentee_eligibility == "Not eligible") %>%
@@ -344,9 +345,12 @@ employ_c <- df_tee %>%
 
 # mark them as ineligible as required 
 df_tee <- df_tee %>%
-  mutate(employment_eligibility = case_when(id %in% "mentee_17" ~ "Eligible", # completed the form
-                                            id %in% "mentee_35" ~ "Not eligible", # Research Assistant
-                                            id %in% "mentee_25" ~ "Not eligible", # Research Assistant
+  mutate(employment_eligibility = case_when(id %in% "mentee_15" ~ "Not eligible", # Casual
+                                            id %in% "mentee_19" ~ "Not eligible", # Casual
+                                            id %in% "mentee_32" ~ "Eligible", # Research Associate
+                                            id %in% "mentee_36" ~ "Eligible", # Research Fellow
+                                            id %in% "mentee_8" ~ "Eligible", # Research & Teaching
+                                            id %in% "mentee_37" ~ "Eligible", # Lecturer
                                             TRUE ~ as.character("Eligible"))) %>% 
   mutate(employment_eligibility = as.factor(employment_eligibility))
 
@@ -373,6 +377,8 @@ df_tee <- df_tee %>%
 
 # confirm that no one has less than 0.4 [check the values to see if anything needs 
   # to be recoded first]
+
+df_tee [df_tee == "80%"] <- "0.8"
 
 df_tee %>% 
   mutate(as.numeric(parttime_FTE)) %>% 
