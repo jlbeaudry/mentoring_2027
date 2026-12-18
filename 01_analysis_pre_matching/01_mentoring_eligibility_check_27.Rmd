@@ -826,16 +826,6 @@ As such, we completed the matching process on the remaining complete and eligibl
 applications from `r total_tor` mentors and `r total_tee` mentees. 
 
 
-#### Tiered Mentoring Program ####
-
-This year, we launched a tiered mentoring program, where ECRs are mentored
-by mid-career researchers, who are in turn mentored by senior researchers. Of those 
-`r total_tor` mentors who applied for the program, there was considerable interest
-in the tiered mentoring program, with `r round(100 * n_yes / total_tor, 0)`. Of 
-those who applied for the tiered program, `r n_bridge` applied as Bridge Mentors 
-and `r n_lead` applied as Lead Mentors. 
-
-
 
 ```{r college breakdown}
 
@@ -877,6 +867,16 @@ knitr::kable (booktabs = T,
 ```
 
 
+#### Tiered Mentoring Program ####
+
+This year, we launched a tiered mentoring program, where ECRs are mentored
+by mid-career researchers, who are in turn mentored by senior researchers. Of those 
+`r total_tor` mentors who applied for the program, there was considerable interest
+in the tiered mentoring program, with `r round(100 * n_yes / total_tor, 0)`. Of 
+those who applied for the tiered program, `r n_bridge` applied as Bridge Mentors 
+and `r n_lead` applied as Lead Mentors. 
+
+
 ```{r college breakdown table for bridge & lead mentors}
 
 
@@ -885,29 +885,44 @@ knitr::kable (booktabs = T,
 
 col_tier_tor <- df_tor %>% 
   group_by(college, tiered) %>% 
-  summarise(n = n(), .groups = "drop_last") %>% 
-  ungroup() %>% 
+  summarise(n = n(), .groups = "drop") %>% 
   pivot_wider(
     names_from = tiered,
     values_from = n,
     names_glue = "{tiered}_{.value}",
-    names_vary = "slowest",
     values_fill = 0
   ) %>% 
-  arrange(college)
+  arrange(college) %>%
+  bind_rows(
+    summarise(
+      .,
+      across(where(is.numeric), sum),
+      college = "Total"
+    )
+  )
+
 
 
 # need to manually update the number of bridge and mentees in the header
 
 col_tier_tor %>% 
-knitr::kable (booktabs = T, 
-              linesep = "",
-              format = "latex",
-              col.names = c("College", "Bridge Mentors", "Lead Mentors", "Regular Mentors"), 
-              caption = "Breakdown of Mentors according to their Intersted Role by College",
-              align = 'lccc') %>% 
-#    add_header_above(c(" " = 1, "Mentors (n = 47)" = 2, "Mentees (n = 24)" = 2)) %>% 
-  styler_pdf() 
+  knitr::kable(
+    booktabs = TRUE,
+    linesep = "",
+    format = "latex",
+    col.names = c("College", "Bridge Mentors", "Lead Mentors", "Regular Mentors"),
+    caption = "Breakdown of Mentors according to their Interested Role by College",
+    align = 'lccc'
+  ) %>% 
+  styler_pdf() %>%
+  kableExtra::row_spec(
+    nrow(col_tier_tor),
+    bold = TRUE
+  ) %>%
+  kableExtra::row_spec(
+    nrow(col_tier_tor) - 1,
+    extra_latex_after = "\\midrule"
+  )
 
 
 ```
