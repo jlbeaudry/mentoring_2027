@@ -69,7 +69,6 @@ source(here("..", "functions", "missing_data.R"))
 
 source(here::here("01_analysis_pre_matching", "00_eoi_preprocessing_27.R"))
 
-# [BREADCRUMB: CONSIDER WHETHER I NEED THE FULL DF HERE & WHETHER I NEED THE METADATA]
 
 ```
 
@@ -716,6 +715,8 @@ write.csv(mentees_areas_wide, here::here("00_data", "processed_data", "eoi_mente
 
 # these files will contain ONLY the eligible folks who provided info about their interests
 
+
+
 ```
 
 
@@ -751,16 +752,57 @@ rm(df_phd)
 ```
 
 
+```{r bridge & lead mentors}
+
+# let's rename the bridge mentor value with simpler text (remove the 'Yes, as a ...")
+
+df_tor <- df_tor %>%
+  mutate(
+    tiered = case_when(
+      str_detect(tiered, "Bridge Mentor") ~ "Bridge Mentor",
+      str_detect(tiered, "Lead Mentor") ~ "Lead Mentor",
+      tiered == "No" ~ "No",
+      TRUE ~ tiered
+    )
+  ) 
+
+
+df_tier <- df_tor |> 
+  count(tiered)
+
+# calculate the numbers interested
+n_yes <- df_tier %>%
+  filter(tiered %in% c("Bridge Mentor", "Lead Mentor")) %>%
+  summarise(n = sum(n)) %>%
+  pull(n)
+
+# number of bridge mentors
+n_bridge <- df_tier %>%
+  filter(tiered == "Bridge Mentor") %>%
+  pull(n)
+
+
+# number of lead mentors
+n_lead <- df_tier %>%
+  filter(tiered == "Lead Mentor") %>%
+  pull(n)
+
+
+```
+
+### Eligibility Check ###
+
 We received `r original_n_tor` mentor applications and `r original_n_tee` mentee
 applications. We screened this data for quality and then removed people who did not meet the
 eligibility criteria for the program. Below are the screening steps:
 
   *  Duplicates: We had `r dup_tee` mentee applications with 
-  multiple entries and `r dup_tor` mentor applications with multiple entries. 
-  We removed incomplete copies of these duplicated applications.
+  multiple entries and `r dup_tor` mentor application with multiple entries. 
+  We removed the duplicated application.
   
   *  Withdrawals: We had `r withdraw_n_tee_pre` mentee withdraw before being matched with 
-  a mentor. 
+  a mentor because their contract was not removed. We had `r withdraw_n_tor_pre` mentor
+  withdraw because they applied in error. 
   
   *  Mentor eligibility:  We had `r nrow(df_tor_inel)` mentors who did not meet the 
   eligibility criteria for the program. 
@@ -769,26 +811,40 @@ eligibility criteria for the program. Below are the screening steps:
   `r sum(previous_no_n_tee, employ_no_n_tee, level_no_n_tee, contract_no_n_tee, phd_no_n_tee)` mentees 
   who did not meet the eligibility criteria for the program. Specifically, we 
   had `r employ_no_n_tee` applications from people who did not hold academic positions and
-  `r contract_no_n_tee` applications from people whose contracts will end before November 2026. 
+  `r contract_no_n_tee` applications from people whose contracts will end before November 2027. 
   For those mentees from Colleges with a College-based mentoring program, I connected 
   the ineligible ECRs with people in their Colleges who could discuss 
-  alternate options
+  alternate options.
 
-  *  Missing information: We removed no mentees or mentors for providing incomplete
-  information about the areas for growth.
-  
+  *  Missing information: We removed no `r nrow(no_areas_tee)` mentees and `r nrow(no_areas_tee)` 
+  mentors for providing no information about their mentorship areas of need and support.
+
+
+### Complete and Eligible Applications ###
+
 As such, we completed the matching process on the remaining complete and eligible
 applications from `r total_tor` mentors and `r total_tee` mentees. 
 
 
+#### Tiered Mentoring Program ####
+
+This year, we launched a tiered mentoring program, where ECRs are mentored
+by mid-career researchers, who are in turn mentored by senior researchers. Of those 
+`r total_tor` mentors who applied for the program, there was considerable interest
+in the tiered mentoring program, with `r round(100 * n_yes / total_tor, 0)`. Of 
+those who applied for the tiered program, `r n_bridge` applied as Bridge Mentors 
+and `r n_lead` applied as Lead Mentors. 
+
+
+
 ```{r college breakdown}
 
-# how many eligible mentors per college
+# how many eligible mentors per college. # need to manually write numbers
 
 col_tor <- df_tor %>% 
   group_by(college) %>% 
   summarise(n = n()) %>% 
-  mutate(perc = round(100*(n / sum(n)),2)) %>% 
+  mutate(perc = round(100*(n / sum(n)),0)) %>% 
   arrange(college) %>% 
   ungroup
 
@@ -797,7 +853,7 @@ col_tor <- df_tor %>%
 col_tee <- df_tee %>% 
   group_by(college) %>% 
   summarise(n = n()) %>% 
-  mutate(perc = round(100*(n / sum(n)),2)) %>% 
+  mutate(perc = round(100*(n / sum(n)),0)) %>% 
   arrange(college) %>% 
   ungroup
 
@@ -814,14 +870,49 @@ knitr::kable (booktabs = T,
               col.names = c("College", "Number", "Percentage", "Number", "Percentage"), 
               caption = "Breakdown of Eligible Mentors and Mentees by College",
               align = 'lcc') %>% 
-    add_header_above(c(" " = 1, "Mentors (n = 34)" = 2, "Mentees (n = 31)" = 2)) %>% 
+    add_header_above(c(" " = 1, "Mentors (n = 47)" = 2, "Mentees (n = 24)" = 2)) %>% 
   styler_pdf() 
 
 
 ```
 
 
-\newpage
+```{r college breakdown table for bridge & lead mentors}
+
+
+# how many eligible mentors per college, according to interest in the tiered program.
+
+
+col_tier_tor <- df_tor %>% 
+  group_by(college, tiered) %>% 
+  summarise(n = n(), .groups = "drop_last") %>% 
+  ungroup() %>% 
+  pivot_wider(
+    names_from = tiered,
+    values_from = n,
+    names_glue = "{tiered}_{.value}",
+    names_vary = "slowest",
+    values_fill = 0
+  ) %>% 
+  arrange(college)
+
+
+# need to manually update the number of bridge and mentees in the header
+
+col_tier_tor %>% 
+knitr::kable (booktabs = T, 
+              linesep = "",
+              format = "latex",
+              col.names = c("College", "Bridge Mentors", "Lead Mentors", "Regular Mentors"), 
+              caption = "Breakdown of Mentors according to their Intersted Role by College",
+              align = 'lccc') %>% 
+#    add_header_above(c(" " = 1, "Mentors (n = 47)" = 2, "Mentees (n = 24)" = 2)) %>% 
+  styler_pdf() 
+
+
+```
+
+
 
 ```{r ineligible mentee details to double check, include = FALSE}
 
@@ -885,7 +976,7 @@ knitr::kable (
 ```
 
 
-```{r mentor details for matching process, include = FALSE}
+```{r mentor details for matching process, include = TRUE}
 
 #this will include their mentoring id number in the table for ease. We don't want
   # to include that for the enduring report though. For the report, make this false
@@ -897,22 +988,22 @@ knitr::kable (
   # is confirmed
 
 col_tor_details <- df_tor %>% 
-  select (c(college, name, level_recode, id)) %>% 
+  select (c(college, name, level_recode, id, tiered)) %>% 
   arrange(college, name) %>% 
   ungroup
 
 
 knitr::kable (
-  col_tor_details[, c(2,3,4)],
+  col_tor_details[, c(2,3,4,5)],
   booktabs = T,
   linesep = "",
   longtable = T,
   format = "latex",
-  col.names = c("Name", "Level", "Mentor Number"),
+  col.names = c("Name", "Level", "Mentor Number", "Tiered Program"),
   caption =
     sprintf("Breakdown of Mentors by College (n = %d)",
             total_tor),
-  align = 'llcc'
+  align = 'llccc'
   ) %>%
   pack_rows (index = table(col_tor_details$college)) %>%
   styler_pdf()
@@ -921,25 +1012,25 @@ knitr::kable (
 # as_image(file = here::here("images", "mentors.png"))
 ```
 
-```{r mentor details for report, include = TRUE}
+```{r mentor details for report, include = FALSE}
 
 #use this code for the report; it takes out their id number
 
 # identify the mentors in each college
 
 col_tor_details <- df_tor %>% 
-  select (c(college, name, level_recode)) %>% 
+  select (c(college, name, level_recode, tiered)) %>% 
   arrange(college) %>% 
   ungroup
 
 
 knitr::kable (
-  col_tor_details[, c(2,3)],
+  col_tor_details[, c(2,3,4)],
   booktabs = T,
   longtable = T,
   linesep = "",
   format = "latex",
-  col.names = c("Name", "Level"),
+  col.names = c("Name", "Level", "Tiered Program Role"),
   caption =
     sprintf("Breakdown of Mentors by College (n = %d)",
             total_tor),
@@ -950,7 +1041,7 @@ knitr::kable (
 
 ```
 
-```{r mentee details for matching process, include = FALSE}
+```{r mentee details for matching process, include = TRUE}
 # same re the report, but includes mentee number
 
 # identify the mentees in each college
@@ -980,7 +1071,7 @@ knitr::kable (
 
 ```
 
-```{r mentee details for report, include = TRUE}
+```{r mentee details for report, include = FALSE}
 
 # identify the mentees in each college
 

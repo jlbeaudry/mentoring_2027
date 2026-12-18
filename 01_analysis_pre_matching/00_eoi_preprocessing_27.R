@@ -65,6 +65,9 @@ which(duplicated(df_tor$surname))
 
 # two possible duplicates flagged; 1 real duplicate
 
+# need for the report
+dup_tor <- "1"
+
 # mark the duplicates in the data; if none, add a duplicate column so it matches the 
 # mentee data and the rest of the code
 
@@ -103,10 +106,13 @@ df_tee <- df_tee %>%
   mutate (duplicate = "no")
 
 
+
 # four people share the same first names (two pairs); no duplicates
 
 # double check by looking at first name duplicates before moving forward. 1 shared name. 
 which(duplicated(df_tee$first_name))
+
+dup_tee <- "0"
 
 #### COMBINE & WRITE NEW FILES ####
 
