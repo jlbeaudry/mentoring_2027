@@ -63,13 +63,18 @@ which(duplicated(df_tor$surname))
 
 # if no duplicate, add a duplicate variable so it matches the mentee data
 
-# one possible duplicates flagged; 0 real duplicates
+# two possible duplicates flagged; 1 real duplicate
 
 # mark the duplicates in the data; if none, add a duplicate column so it matches the 
 # mentee data and the rest of the code
 
 df_tor <- df_tor %>%
-  mutate (duplicate = "no")
+  mutate (duplicate = ifelse ((id %in% "mentee_50"),
+                              "yes",
+                              "no"))
+
+ df_tor <- df_tor %>%
+   mutate (duplicate = "no")
 
 
 # double check by looking at first name duplicates before moving forward
@@ -103,12 +108,7 @@ df_tee <- df_tee %>%
 # double check by looking at first name duplicates before moving forward. 1 shared name. 
 which(duplicated(df_tee$first_name))
 
-#### CREATE COMBINED TIBBLES & WRITE NEW FILES ####
-
-# when done preprocessing, write the data to new files
-
-# create combined file
-full_df <- full_join (df_tee, df_tor)
+#### WRITE NEW FILES ####
 
 # row.names gets rid of the first column from the dataframe.
 
@@ -116,7 +116,7 @@ write.csv(df_tor, here::here("00_data", "processed_data", "eoi_mentor_preprocess
 
 write.csv(df_tee, here::here("00_data", "processed_data", "eoi_mentee_preprocessed.csv"), row.names = FALSE)
 
-write.csv(full_df, here::here("00_data", "processed_data", "eoi_combined_preprocessed.csv"), row.names = FALSE)
+# write.csv(full_df, here::here("00_data", "processed_data", "eoi_combined_preprocessed.csv"), row.names = FALSE)
 
 # these files contain the ineligible folks and duplicates and incomplete applications
 

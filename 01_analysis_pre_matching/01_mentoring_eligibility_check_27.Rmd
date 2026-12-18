@@ -73,23 +73,6 @@ source(here::here("01_analysis_pre_matching", "00_eoi_preprocessing_27.R"))
 
 ```
 
-
-```{r load data old, include=FALSE, eval = FALSE}
-
-# mentor data
-
-df_tor <- read_csv(here::here("00_data", "processed_data", "eoi_mentor_preprocessed_and_cleaned.csv"), lazy = FALSE)
-
-# mentee data
-
-df_tee <- read_csv(here::here("00_data", "processed_data", "eoi_mentee_preprocessed_and_cleaned.csv"), lazy = FALSE)
-
-# need to add metadata here because the datasets have already been recoded
-
-
-
-```
-
 ```{r code factors, include=FALSE, eval = FALSE}
 
 df_tor$college <- as.factor(df_tor$college)
@@ -125,16 +108,15 @@ df_tee <- df_tee %>%
 
 ## MENTORS
 
-# 0 for 2027?
 
-# withdraw_n_tor_pre <- df_tor %>%
-#     filter(id %in% c("mentor_16")) %>%
-#     nrow()
+withdraw_n_tor_pre <- df_tor %>%
+    filter(id %in% c("mentor_11")) %>%
+    nrow()
 
 # remove the mentor from the df
 
-# df_tor <- df_tor %>%
-#   filter(!id %in% c("mentor_16"))
+df_tor <- df_tor %>%
+  filter(!id %in% c("mentor_11"))
 
 ```
 
@@ -315,13 +297,15 @@ df_tee_name <- df_tee %>%
 df_compare <- inner_join(df_prior, df_tee_name, by = "Mentee")
 
 
-# one mentee was previously selected for the program so is ineligible to 
-  # participate this year
+# two mentees were previously selected for the program. 
+  # one has permission to participate again because their mentor left the program ()
+  # one is ineligible to participate again.  
 
-# df_tee <- df_tee %>%
-#   mutate(previous_mentee_eligibility = case_when(id %in% "mentee_7" ~ "Eligible", # participated in 2020, which was disrupted by COVID
-#                                            TRUE ~ as.character("Eligible"))) %>% 
-#   mutate(previous_mentee_eligibility = as.factor(previous_mentee_eligibility))
+
+df_tee <- df_tee %>%
+  mutate(previous_mentee_eligibility = case_when(id %in% "mentee_31" ~ "Not eligible", 
+                                           TRUE ~ as.character("Eligible"))) %>%
+  mutate(previous_mentee_eligibility = as.factor(previous_mentee_eligibility))
 
 previous_no_n_tee <- df_tee %>% 
     filter(previous_mentee_eligibility == "Not eligible") %>%
@@ -414,8 +398,8 @@ df_tee <- df_tee %>%
 # now mark eligibility according to level
 
 df_tee <- df_tee %>%
-  mutate(level_eligibility = case_when(id %in% "mentee_35" ~ "Not eligible",
-                                       id %in% "mentee_25" ~ "Not eligible",
+  mutate(level_eligibility = case_when(id %in% "mentee_15" ~ "Not eligible",
+                                       id %in% "mentee_37" ~ "Not eligible",
                                  TRUE ~ as.character("Eligible"))) %>% 
   mutate(level_eligibility = as.factor(level_eligibility))
 
@@ -439,12 +423,10 @@ df_phd <- df_tee %>%
   select(c(id, name, college, conferral_month, conferral_year, interruptions, employment_eligibility, level_eligibility))
 
 # now mark eligibility according to conferral date
-  # [breadcrumb: resolve awaiting information eligibility issues]
   
 df_tee <- df_tee %>%
-  mutate(conferral_eligibility = case_when(id %in% "mentee_23" ~ "Eligible", # via email
-                                  id %in% "mentee_25" ~ "Not eligible", # Just submitted & no contract extension via email
-                                  id %in% "mentee_35" ~ "Not eligible", # no PhD
+  mutate(conferral_eligibility = case_when(id %in% "mentee_23" ~ "Not eligible", 
+                                  id %in% "mentee_17" ~ "Not eligible", 
                                   TRUE ~ as.character("Eligible"))) %>% 
   mutate(conferral_eligibility = as.factor(conferral_eligibility))
 
@@ -489,17 +471,11 @@ df_tee_end <- df_tee %>%
 # this also captures those above who were students or casuals, but I'm not including those here
 
 df_tee <- df_tee %>%
-  mutate(contract_eligibility = case_when(id %in% "mentee_28" ~ "Not eligible", # via email
-                                 id %in% "mentee_34" ~ "Eligible", # via email
-                                 id %in% "mentee_2" ~ "Eligible", # via email 
-                                 id %in% "mentee_5" ~  "Eligible", # via email 
-                                 id %in% "mentee_6" ~ "Not eligible", # via email 
-                                 id %in% "mentee_24" ~ "Eligible", # via email 
-                                 id %in% "mentee_27" ~ "Not eligible", # via email
-                                 id %in% "mentee_30" ~ "Eligible", # via email 
-                            #    id %in% "mentee_40" ~ "Not eligible", # via email, but already removed as withdrawal
-                                 id %in% "mentee_32" ~ "Not eligible", # via email
-                                 id %in% "mentee_41" ~ "Not eligible", # via email
+  mutate(contract_eligibility = case_when(id %in% "mentee_32" ~ "Eligible", # via email
+                                 id %in% "mentee_22" ~ "Eligible", # via email
+                                 id %in% "mentee_13" ~ "Information needed", # via email 
+                                 id %in% "mentee_5" ~  "Information needed", # via email 
+                                 id %in% "mentee_16" ~ "Eligible", # via email 
                                   TRUE ~ as.character("Eligible"))) %>% 
   mutate(contract_eligibility = as.factor(contract_eligibility))
 
@@ -564,7 +540,9 @@ df_tor_inel <- df_tor %>%
   filter(!eligibility %in% "Eligible") %>% 
   select (c(id, name, first_name, college | contains("eligibility")))
 
-write.csv(df_tor_inel, here::here("00_data", "processed_data", "eoi_mentor_ineligible.csv"), row.names = FALSE)
+# none this year, so no need to write the data
+
+# write.csv(df_tor_inel, here::here("00_data", "processed_data", "eoi_mentor_ineligible.csv"), row.names = FALSE)
 
 
 ```
@@ -630,7 +608,7 @@ df <- df %>%
 long <- df %>% 
   select (-c(first_name, preferred_name:title, work_phone:contract_end_date, why_mentor:mentoring_approach)) %>% 
   pivot_longer(
-    cols = planning:other_2,
+    cols = planning:other_text,
     names_to = "areas", 
     values_to = "rank"  
                )
@@ -671,7 +649,7 @@ areas_wide <- areas %>%
   # process]
 
 areas_wide <- areas_wide %>% 
-  unite ("areas", planning:other_2, sep = ", ", remove = FALSE, na.rm = TRUE)
+  unite ("areas", planning:other_text, sep = ", ", remove = FALSE, na.rm = TRUE)
 
 mentors_areas_wide <- areas_wide %>% 
       filter(role == "mentor")
@@ -686,16 +664,16 @@ mentees_areas_wide <- areas_wide %>%
 no_areas_tor <- anti_join(df_tor, mentors_areas_wide, by = "id")
 no_areas_tee <- anti_join(df_tee, mentees_areas_wide, by = "id")
 
-# we lose one mentor because they did not provide any areas of interest
-# we lose two mentees because they did not provide any areas of interest
+# we lose three mentors because they did not provide any areas of interest
+# we lose five mentees because they did not provide any areas of interest
 # [see internal_notes for details]
 # we then use these objects in the report to explain the total number of applications considered
 
 
-# final number of mentees
+# final number of mentees who are eligible and submitted complete applications
 total_tee <- length(unique(mentees_areas_wide$id))
 
-# final number of mentors
+# final number of mentors who are eligible and submitted complete applications
 total_tor <- length(unique(mentors_areas_wide$id))
 
 
@@ -745,21 +723,21 @@ write.csv(mentees_areas_wide, here::here("00_data", "processed_data", "eoi_mente
 
 # look at notes from the three previous years re: eligible but not selected folks who applied again this year
 
-# look at eligible folks with contracts that end before 2026 (and thus can't participate next year).
+# look at eligible folks with contracts that end before 2028 (and thus can't participate next year).
 
 
-df_tee_end_26 <- df_tee %>% 
+df_tee_end_27 <- df_tee %>% 
   filter(str_detect(employment_length, "Fixed-term")) %>% 
-  select(c(id, name, college, employment_length, contract_end_year, level_recode, employment_eligibility, level_eligibility, conferral_eligibility)) %>% 
-  filter(grepl("25", contract_end_year))
+  select(c(id, name, college, employment_length, contract_end_month, contract_end_year, level_recode, employment_eligibility, level_eligibility, conferral_eligibility)) %>% 
+  filter(grepl("27", contract_end_year))
 
-# check anyone with contract end dates of 2026 too in case contracts end mid-year
-df_tee_end_26 <- df_tee %>% 
+# check anyone with contract end dates of 2028 too in case contracts end mid-year
+df_tee_end_28 <- df_tee %>% 
   filter(str_detect(employment_length, "Fixed-term")) %>% 
-  select(c(id, name, college, employment_length, contract_end_date, level_recode, employment_eligibility, level_eligibility, conferral_eligibility)) %>% 
-  filter(grepl("26", contract_end_date))
+  select(c(id, name, college, employment_length, contract_end_month, contract_end_year, level_recode, employment_eligibility, level_eligibility, conferral_eligibility)) %>% 
+  filter(grepl("28", contract_end_year))
 
-rm(df_tee_end_25, df_tee_end_26)
+rm(df_tee_end_27, df_tee_end_28)
 
 # look at eligible folks with conferral dates between Feb 2017 and Feb 2018  (and thus can't participate next year)
   # double check the folks that had career interruptions.
