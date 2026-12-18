@@ -69,12 +69,12 @@ which(duplicated(df_tor$surname))
 # mentee data and the rest of the code
 
 df_tor <- df_tor %>%
-  mutate (duplicate = ifelse ((id %in% "mentee_50"),
+  mutate (duplicate = ifelse ((id %in% "mentor_50"),
                               "yes",
                               "no"))
 
  df_tor <- df_tor %>%
-   mutate (duplicate = "no")
+   filter (duplicate %in% "no")
 
 
 # double check by looking at first name duplicates before moving forward
@@ -108,7 +108,11 @@ df_tee <- df_tee %>%
 # double check by looking at first name duplicates before moving forward. 1 shared name. 
 which(duplicated(df_tee$first_name))
 
-#### WRITE NEW FILES ####
+#### COMBINE & WRITE NEW FILES ####
+
+# we use the full_df later, but not in the 01_.Rmd file
+
+full_df <- full_join(df_tor, df_tee)
 
 # row.names gets rid of the first column from the dataframe.
 
@@ -168,5 +172,6 @@ write_xlsx(
 rm(
   df_college_summary,
   df_with_college,
-  df)
+  df,
+  full_df)
 
