@@ -114,6 +114,19 @@ which(duplicated(df_tee$first_name))
 
 dup_tee <- "0"
 
+# let's rename the bridge mentor value with simpler text (remove the 'Yes, as a ...")
+
+df_tor <- df_tor %>%
+  mutate(
+    tiered = case_when(
+      str_detect(tiered, "Bridge Mentor") ~ "Bridge Mentor",
+      str_detect(tiered, "Lead Mentor") ~ "Lead Mentor",
+      tiered == "No" ~ "Regular Mentor",
+      TRUE ~ tiered
+    )
+  ) 
+
+
 #### COMBINE & WRITE NEW FILES ####
 
 # we use the full_df later, but not in the 01_.Rmd file
