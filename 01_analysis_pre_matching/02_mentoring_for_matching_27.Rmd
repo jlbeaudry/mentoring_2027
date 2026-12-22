@@ -50,27 +50,8 @@ styler_pdf <- function(dat) {
                 latex_options = c("striped", "HOLD_position"))
 }
 
-# Areas of Interest by Type (Mentor/Mentee) -- this would be good, but we need to include
-  # their role in the tiered mentoring program. We don't need to do this for mentees. Trying
-  # to update it below. 
-
-# areas_of_interest_by <- function(dat, type, num_rows) {
-#   dat %>%
-#     select(c(name, college, level_recode, areas)) %>%
-#     arrange(name) %>%
-#   knitr::kable (booktabs = T, linesep = "",
-#                 col.names = c(type, "College", "Level", str_c("Areas to ", type)),
-#                 caption =
-#                   sprintf("Areas of Interest by %s (n = %d)", type, num_rows),
-#                 align = 'lccl',
-#                 longtable = T)  %>% #break the table over multiple pages
-#     column_spec(1, width = "1in") %>%
-#     column_spec(2, width = "1.5in") %>%
-#     column_spec(3, width = "1in") %>%
-#     column_spec(4, width = "3in") %>%
-#     kable_styling(full_width = F,
-#                   latex_options = c("repeat_header", "hold_position", "striped"))
-# }
+# Areas of Interest by Type (Mentor/Mentee)
+  # for mentors, include their role in the tiered mentoring program. 
 
 areas_of_interest_by <- function(dat, type, num_rows) {
 
@@ -291,9 +272,9 @@ areas_of_interest_by(mentee_areas_wide, "Mentee", total_tee)
 # make the data long again....
 
 names_long <- df %>% 
-  select (-c(first_name:`name and college`, preferred_name:title, work_phone:contract_end_year, tiered, why_mentor:mentoring_approach)) %>% 
+  select (-c(first_name, preferred_name:title, work_phone:contract_end_year, tiered, why_mentor:mentoring_approach)) %>% 
   pivot_longer(
-    cols = planning:other_text, #did not include 'other_2' because it was empty
+    cols = planning:other_area_specified, #did not include 'other_2' because it was empty
     names_to = "areas", 
     values_to = "rank"  
                )
@@ -305,39 +286,11 @@ names_long2 <- names_long %>%
 
 # select relevant data for all
 names <- names_long2 %>% 
-  select (c(id, name, college, level_recode, areas, rank, interest, role)) %>% 
+  select (c(id, name, college, `name and college`, level_recode, areas, rank, interest, role)) %>% 
   filter(interest == "yes")
 
 # use this function to make this wide again and combine all of the names into one cell. # do only for mentors
-  # this didn't work because it couldn't select 'name and college' but I couldn't get it to work [AB]
-# names_wide_by_areas(names, "Mentor", total_tor)
-
-
-# make this wide again and combine all of the names into one cell. # do only for mentors
-names_wide_tor <- names %>% 
-  filter(role == "mentor") %>% 
-  select (-c(rank)) %>% 
-  pivot_wider(id_cols = "areas", names_from = "id", values_from = name)
-
-# combine the areas into one column
-names_wide_tor2 <- names_wide_tor %>% 
-  unite ("names", starts_with("mentor_"), sep = ", ", remove = FALSE, na.rm = TRUE) %>% 
-  arrange(areas)
-
-
-names_wide_tor2 %>% 
-  select(c(areas, names)) %>% 
-knitr::kable (booktabs = T, linesep = "",
-              col.names = c("Areas", "Interested Mentors"), 
-              caption = 
-                sprintf("Mentors by Areas of Interest (n = %d)",
-                        total_tor),
-              align = 'll', 
-              longtable = T)  %>% #break the table over multiple pages
-  column_spec(1, width = "1.5in") %>% 
-  column_spec(2, width = "4.5in") %>% 
-  kable_styling(full_width = F, 
-                latex_options = c("repeat_header", "hold_position", "striped")) 
+names_wide_by_areas(names, "Mentor", total_tor)
 
 ```
 
@@ -348,35 +301,7 @@ knitr::kable (booktabs = T, linesep = "",
 # use the `names by area for mentors` long data and filter for mentees
 
 # same issue with this function for mentees, so can't run it [AB}]
-#names_wide_by_areas(names, "Mentee", total_tee)
-
-# make this wide again and combine all of the names into one cell. # do only for mentees
-names_wide_tee <- names %>% 
-  filter(role == "mentee") %>% 
-  select (-c(rank)) %>% 
-  pivot_wider(id_cols = "areas", names_from = "id", values_from = name)
-
-
-# combine the areas into one column
-names_wide_tee2 <- names_wide_tee %>% 
-  unite ("names", starts_with("mentee_"), sep = ", ", remove = FALSE, na.rm = TRUE) %>% 
-    arrange(areas)
-
-
-
-names_wide_tee2 %>% 
-  select(c(areas, names)) %>% 
-knitr::kable (booktabs = T, linesep = "",
-              col.names = c("Areas", "Mentees"), 
-              caption = 
-                sprintf("Mentees by Areas for Growth (n = %d)", 
-                        total_tee),
-              align = 'll', 
-              longtable = T)  %>% #break the table over multiple pages
-  column_spec(1, width = "1.5in") %>% 
-  column_spec(2, width = "4.5in") %>% 
-  kable_styling(full_width = F, 
-                latex_options = c("repeat_header", "hold_position", "striped")) 
+names_wide_by_areas(names, "Mentee", total_tee)
 
 
 ```
@@ -384,7 +309,7 @@ knitr::kable (booktabs = T, linesep = "",
 
 ```{r output names for colleges, eval = FALSE}
 
-# use this to send the list of names to the colleges
+# use this to send the list of names to the colleges. But what am I doing with this? [AB]
 
 
 college_filters <- c(bgl   = "Business",
@@ -411,6 +336,10 @@ for (prefix in names(college_filters)) {
 
 # Access names of mentor/mentee from any college
 # Example: names_from_college$x_y where x = bgl, epsw, ..., se and y = tee or tor
+
+names_from_college$bgl_tee
+
+
 
 ```
 
@@ -476,7 +405,7 @@ count_with_des <- right_join(meta_areas_tor, count_tor, by = "areas") %>%
 We also explored the number of mentors who could provide mentoring in different
 areas (see Table \ref{tab:number_of_mentors_per_area_table}). 
 '`r count_with_des[1,1]`' was the most common area of 
-potential mentoring support whereas '`r count_with_des[21,1]`' was a more unique 
+potential mentoring support whereas '`r count_with_des[22,1]`' was a more unique 
 area of support. 
 
 ```{r number_of_mentors_per_area_table, eval=TRUE, include=TRUE}
@@ -531,22 +460,6 @@ df_tor %>%
   arrange(college) %>% 
   ungroup
 
-
-
-# pack_rows seemingly does not work with long data. I need to figure out a different way of doing this...
-# 
-# knitr::kable (
-#   areas_tor[, c(2,3)], # select only the areas interest and ranks column [you need at least two columns!]
-#   booktabs = T,
-#   linesep = "",
-#   col.names = c("Names", "Ranks of Interests (if applicable)"),
-#   caption = "Areas of interest by mentors",
-#   longtable = T #break the table over multiple pages
-#   ) %>%
-#   pack_rows (index = table(areas_tor$`name and college`)) %>%
-#   kable_styling(full_width = F, 
-#                 latex_options = c("repeat_header", "hold_position", "striped")) 
-# # use different styling to repeat the header
 
 ```
 

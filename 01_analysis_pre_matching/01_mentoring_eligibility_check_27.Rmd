@@ -398,7 +398,7 @@ df_tee <- df_tee %>%
 
 df_tee <- df_tee %>%
   mutate(level_eligibility = case_when(id %in% "mentee_15" ~ "Not eligible",
-                                       id %in% "mentee_37" ~ "Not eligible",
+                                       id %in% "mentee_37" ~ "Eligible", #technically, she's eligible, but didn't complete her app. Remove later
                                  TRUE ~ as.character("Eligible"))) %>% 
   mutate(level_eligibility = as.factor(level_eligibility))
 
@@ -472,8 +472,8 @@ df_tee_end <- df_tee %>%
 df_tee <- df_tee %>%
   mutate(contract_eligibility = case_when(id %in% "mentee_32" ~ "Eligible", # via email
                                  id %in% "mentee_22" ~ "Eligible", # via email
-                                 id %in% "mentee_13" ~ "Information needed", # via email 
-                                 id %in% "mentee_5" ~  "Information needed", # via email 
+                                 id %in% "mentee_13" ~ "Eligible", # via email 
+                                 id %in% "mentee_5" ~  "Eligible", # via email 
                                  id %in% "mentee_16" ~ "Eligible", # via email 
                                   TRUE ~ as.character("Eligible"))) %>% 
   mutate(contract_eligibility = as.factor(contract_eligibility))
@@ -608,7 +608,7 @@ df <- df %>%
 long <- df %>% 
   select (-c(first_name, preferred_name:title, work_phone:contract_end_date, why_mentor:mentoring_approach)) %>% 
   pivot_longer(
-    cols = planning:other_text,
+    cols = planning:other_area_specified,
     names_to = "areas", 
     values_to = "rank"  
                )
@@ -649,7 +649,7 @@ areas_wide <- areas %>%
   # process]
 
 areas_wide <- areas_wide %>% 
-  unite ("areas", planning:other_text, sep = ", ", remove = FALSE, na.rm = TRUE)
+  unite ("areas", planning:other_area_specified, sep = ", ", remove = FALSE, na.rm = TRUE)
 
 mentors_areas_wide <- areas_wide %>% 
       filter(role == "mentor")
@@ -801,12 +801,12 @@ eligibility criteria for the program. Below are the screening steps:
   `r sum(previous_no_n_tee, employ_no_n_tee, level_no_n_tee, contract_no_n_tee, phd_no_n_tee)` mentees 
   who did not meet the eligibility criteria for the program. Specifically, we 
   had `r employ_no_n_tee` applications from people who did not hold academic positions and
-  `r contract_no_n_tee` applications from people whose contracts will end before November 2027. 
+  `r previous_no_n_tee` application from someone who previously participated in this program. 
   For those mentees from Colleges with a College-based mentoring program, I connected 
   the ineligible ECRs with people in their Colleges who could discuss 
   alternate options.
 
-  *  Missing information: We removed `r nrow(no_areas_tee)` mentees and `r nrow(no_areas_tee)` 
+  *  Missing information: We removed `r nrow(no_areas_tee)` mentees and `r nrow(no_areas_tor)` 
   mentors for providing no information about their mentorship areas of need and support.
 
 
@@ -815,7 +815,6 @@ eligibility criteria for the program. Below are the screening steps:
 As such, we completed the matching process on the remaining complete and eligible
 applications from `r total_tor` mentors and `r total_tee` mentees. 
 
-#### Note: This table still includes two mentees whose eligibility is not yet confirmed.
 
 ```{r college breakdown}
 
@@ -849,7 +848,7 @@ knitr::kable (booktabs = T,
            #   format = "latex",
               col.names = c("College", "Number", "Percentage", "Number", "Percentage"), 
               caption = "Breakdown of Eligible Mentors and Mentees by College",
-              align = 'lcc') %>% 
+              align = 'lccc') %>% 
     add_header_above(c(" " = 1, "Mentors (n = 47)" = 2, "Mentees (n = 28)" = 2)) %>% 
   styler_pdf() 
 
@@ -981,7 +980,7 @@ knitr::kable (
 ```
 
 
-```{r mentor details for matching process, include = TRUE}
+```{r mentor details for matching process, include = FALSE}
 
 #this will include their mentoring id number in the table for ease. We don't want
   # to include that for the enduring report though. For the report, make this false
@@ -1017,7 +1016,7 @@ knitr::kable (
 # as_image(file = here::here("images", "mentors.png"))
 ```
 
-```{r mentor details for report, include = FALSE}
+```{r mentor details for report, include = TRUE}
 
 #use this code for the report; it takes out their id number
 
@@ -1046,7 +1045,9 @@ knitr::kable (
 
 ```
 
-```{r mentee details for matching process, include = TRUE}
+\newpage
+
+```{r mentee details for matching process, include = FALSE}
 # same re the report, but includes mentee number
 
 # identify the mentees in each college
@@ -1076,7 +1077,7 @@ knitr::kable (
 
 ```
 
-```{r mentee details for report, include = FALSE}
+```{r mentee details for report, include = TRUE}
 
 # identify the mentees in each college
 
