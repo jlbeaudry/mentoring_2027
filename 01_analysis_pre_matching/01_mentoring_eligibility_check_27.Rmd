@@ -109,13 +109,13 @@ df_tee <- df_tee %>%
 
 
 withdraw_n_tor_pre <- df_tor %>%
-    filter(id %in% c("mentor_11")) %>%
+    filter(id %in% c("mentor_11", "mentor_33")) %>%
     nrow()
 
 # remove the mentor from the df
 
 df_tor <- df_tor %>%
-  filter(!id %in% c("mentor_11"))
+  filter(!id %in% c("mentor_11", "mentor_33"))
 
 ```
 
@@ -791,7 +791,7 @@ eligibility criteria for the program. Below are the screening steps:
   We removed the duplicated application.
   
   *  Withdrawals: We had `r withdraw_n_tee_pre` mentee withdraw before being matched with 
-  a mentor because their contract was not removed. We had `r withdraw_n_tor_pre` mentor
+  a mentor because their contract was not removed. We had `r withdraw_n_tor_pre` mentors
   withdraw because they applied in error. 
   
   *  Mentor eligibility:  We had `r nrow(df_tor_inel)` mentors who did not meet the 
